@@ -42,7 +42,13 @@ export default function App() {
     setPage({ name: 'lessons' })
   }
 
-  const needsSetup = !settings.hasAnthropicKey || (settings.transcriptionProvider === 'openai' ? !settings.hasOpenAIKey : !settings.whisperCppPath || !settings.whisperModelPath)
+  const transcriptionReady =
+    settings.transcriptionProvider === 'openai'
+      ? settings.hasOpenAIKey
+      : settings.transcriptionProvider === 'groq'
+        ? settings.hasGroqKey
+        : Boolean(settings.whisperCppPath && settings.whisperModelPath)
+  const needsSetup = !settings.hasAnthropicKey || !transcriptionReady
 
   const nav = (name: Page['name'], label: string, badge?: number) => (
     <button className={`nav ${page.name === name || (name === 'lessons' && page.name === 'lesson') ? 'active' : ''}`} onClick={() => setPage({ name } as Page)}>

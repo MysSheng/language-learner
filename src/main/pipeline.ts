@@ -5,7 +5,7 @@ import type { Example, Lesson, LessonStatus, PipelineStep, ProgressEvent, StudyI
 import { planSentenceClip, planTermClip } from './clips'
 import { extractNotes, toLessonItems } from './extract'
 import { cutClip, probeDuration, toPlaybackMp3 } from './ffmpeg'
-import { getAnthropicKey, getOpenAIKey, getSettings } from './settings'
+import { getAnthropicKey, getGroqKey, getOpenAIKey, getSettings } from './settings'
 import { addLessonCards } from './srs'
 import type { Library } from './storage'
 import { transcribeOpenAI } from './transcribe/openai'
@@ -93,10 +93,11 @@ export class Pipeline {
                 onProgress
               })
             : await transcribeOpenAI({
+                provider: settings.transcriptionProvider,
                 audioFile: audio,
                 durationSec: lesson.durationSec ?? (await probeDuration(audio)),
                 workDir,
-                apiKey: getOpenAIKey(),
+                apiKey: settings.transcriptionProvider === 'groq' ? getGroqKey() : getOpenAIKey(),
                 prompt,
                 onProgress
               })

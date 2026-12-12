@@ -15,7 +15,7 @@ export interface TranscriptWord {
 }
 
 export interface Transcript {
-  provider: 'openai' | 'whisper.cpp'
+  provider: 'openai' | 'groq' | 'whisper.cpp'
   language?: string
   segments: TranscriptSegment[]
   /** Word-level timings, when the provider gives them. Used to tighten term clips. */
@@ -141,7 +141,7 @@ export interface ReviewPreview {
   interval: string
 }
 
-export type TranscriptionProvider = 'openai' | 'whisper.cpp'
+export type TranscriptionProvider = 'openai' | 'groq' | 'whisper.cpp'
 
 export interface Settings {
   activeLanguages: string[]
@@ -158,12 +158,14 @@ export interface Settings {
   dailyNewCardLimit: number
   hasAnthropicKey: boolean
   hasOpenAIKey: boolean
+  hasGroqKey: boolean
   dataDir: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<Settings, 'hasAnthropicKey' | 'hasOpenAIKey' | 'dataDir'>> {
+export interface SettingsUpdate extends Partial<Omit<Settings, 'hasAnthropicKey' | 'hasOpenAIKey' | 'hasGroqKey' | 'dataDir'>> {
   anthropicApiKey?: string
   openaiApiKey?: string
+  groqApiKey?: string
 }
 
 export interface ProgressEvent {

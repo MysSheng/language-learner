@@ -138,6 +138,16 @@ export const LANGUAGES: LanguageProfile[] = [
     handwriting: 'lined'
   },
   {
+    code: 'so',
+    englishName: 'Somali',
+    nativeName: 'Soomaali',
+    whisperCode: 'so',
+    readingLabel: '',
+    extractionHints:
+      'Use standard Somali Latin orthography (double vowels for long vowels, x for the voiceless pharyngeal, c for the voiced pharyngeal, q, dh, kh). Speech recognition for Somali is weak, so rely heavily on context and on the tutor\'s explanations to restore the correct words. Give nouns with their gender and plural form in notes when the tutor mentions them, and verbs in the imperative (dictionary) form.',
+    handwriting: 'lined'
+  },
+  {
     code: 'vi',
     englishName: 'Vietnamese',
     nativeName: 'Tiếng Việt',

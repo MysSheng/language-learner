@@ -3,16 +3,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Settings, SettingsUpdate } from '@shared/types'
 
-interface StoredSettings extends Omit<Settings, 'hasAnthropicKey' | 'hasOpenAIKey' | 'dataDir'> {
+interface StoredSettings extends Omit<Settings, 'hasAnthropicKey' | 'hasOpenAIKey' | 'hasGroqKey' | 'dataDir'> {
   /** API keys are encrypted with the OS keychain (DPAPI on Windows) and stored base64. */
   anthropicKeyEnc?: string
   openaiKeyEnc?: string
+  groqKeyEnc?: string
 }
 
 const DEFAULTS: StoredSettings = {
   activeLanguages: ['ja'],
   currentLanguage: 'ja',
-  transcriptionProvider: 'openai',
+  transcriptionProvider: 'groq',
   whisperCppPath: '',
   whisperModelPath: '',
   claudeModel: 'claude-opus-5-5',
@@ -69,11 +70,12 @@ function decrypt(value?: string): string {
 }
 
 function toPublic(s: StoredSettings): Settings {
-  const { anthropicKeyEnc, openaiKeyEnc, ...rest } = s
+  const { anthropicKeyEnc, openaiKeyEnc, groqKeyEnc, ...rest } = s
   return {
     ...rest,
     hasAnthropicKey: Boolean(decrypt(anthropicKeyEnc)) || Boolean(process.env.ANTHROPIC_API_KEY),
     hasOpenAIKey: Boolean(decrypt(openaiKeyEnc)),
+    hasGroqKey: Boolean(decrypt(groqKeyEnc)),
     dataDir: dataDir()
   }
 }
@@ -84,10 +86,11 @@ export function getSettings(): Settings {
 
 export function updateSettings(update: SettingsUpdate): Settings {
   const s = load()
-  const { anthropicApiKey, openaiApiKey, ...rest } = update
+  const { anthropicApiKey, openaiApiKey, groqApiKey, ...rest } = update
   Object.assign(s, rest)
   if (anthropicApiKey !== undefined) s.anthropicKeyEnc = anthropicApiKey ? encrypt(anthropicApiKey.trim()) : undefined
   if (openaiApiKey !== undefined) s.openaiKeyEnc = openaiApiKey ? encrypt(openaiApiKey.trim()) : undefined
+  if (groqApiKey !== undefined) s.groqKeyEnc = groqApiKey ? encrypt(groqApiKey.trim()) : undefined
   if (!s.activeLanguages.includes(s.currentLanguage)) s.activeLanguages.push(s.currentLanguage)
   save(s)
   return toPublic(s)
@@ -95,6 +98,10 @@ export function updateSettings(update: SettingsUpdate): Settings {
 
 export function getAnthropicKey(): string {
   return decrypt(load().anthropicKeyEnc) || process.env.ANTHROPIC_API_KEY || ''
+}
+
+export function getGroqKey(): string {
+  return decrypt(load().groqKeyEnc) || process.env.GROQ_API_KEY || ''
 }
 
 export function getOpenAIKey(): string {

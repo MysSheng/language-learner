@@ -11,13 +11,13 @@ Turn recordings of your language tutoring lessons into study notes, audio clips 
 | | |
 |---|---|
 | **匯入錄音** | MP3、M4A、WAV、AAC、OGG、FLAC、WMA，或 MP4 等影片檔（只取音軌）。 |
-| **語音轉文字** | 二選一：OpenAI Whisper（雲端，快，有逐字時間戳，切出的單字音檔最精準）或 whisper.cpp（在你電腦上跑，免費，音檔不離開電腦）。 |
+| **語音轉文字** | 三選一：Groq Whisper large-v3（雲端，免費額度，推薦）、OpenAI Whisper（雲端，付費）或 whisper.cpp（在你電腦上跑，免費，音檔不離開電腦）。 |
 | **AI 整理筆記** | Claude 讀逐字稿，挑出單字、片語、文法，附英文解釋、讀音（假名／拼音／羅馬拼音）和例句；會修正語音辨識的錯字。 |
 | **自動裁切音頻** | 每個單字、片語、上課中出現過的例句，都從原始錄音裁成獨立 MP3，可一鍵播放。 |
 | **逐字稿** | 點任一句就跳到錄音的那個位置播放。 |
 | **閃卡（FSRS）** | 每課的單字和片語自動變成閃卡，正面播放老師的發音，用 FSRS 演算法排程複習。快捷鍵：空白鍵翻面，1–4 評分。 |
 | **手寫練習** | 中日韓文字是田字格（一格一字），拼音文字是四線格；第一行描紅，下面幾行默寫；支援 Windows 手寫筆的壓力感應。 |
-| **多語言** | 日文、中文（繁／簡）、韓文、西、法、德、義、葡、俄、越、泰、阿拉伯文、英文。每個語言的課程、音檔和閃卡各自獨立存放；筆記一律用英文寫。 |
+| **多語言** | 日文、中文（繁／簡）、韓文、西、法、德、義、葡、俄、索馬利亞、越、泰、阿拉伯文、英文。每個語言的課程、音檔和閃卡各自獨立存放；筆記一律用英文寫。 |
 
 | 閃卡 | 手寫練習 |
 |---|---|
@@ -36,6 +36,7 @@ Turn recordings of your language tutoring lessons into study notes, audio clips 
 1. **勾選你在學的語言。**
 2. **Anthropic API key**（必填，用來整理筆記）：到 <https://console.anthropic.com> 建立。金鑰用 Windows 內建的加密存在你的電腦上。
 3. **語音轉文字**，擇一：
+   - **Groq（推薦，免費）**：到 <https://console.groq.com> 註冊，在 API Keys 建立金鑰貼上。
    - **OpenAI Whisper**：填 OpenAI API key（<https://platform.openai.com/api-keys>），每小時錄音約 US$0.36。
    - **whisper.cpp（本機）**：按「Download whisper.cpp」，再選一個模型按「Download model」（建議 small 或 medium）。
 
@@ -43,8 +44,9 @@ Turn recordings of your language tutoring lessons into study notes, audio clips 
 
 ### 大概的費用
 
-- 整理筆記（Claude Opus 5.5）：一堂一小時的課，逐字稿大約 1–2 萬 token，筆記輸出幾千 token，大約 US$0.2–0.5。想更便宜可以在設定中換成 Claude Sonnet 5.5。
-- 語音轉文字：OpenAI 約 US$0.36／小時；whisper.cpp 免費。
+- 整理筆記，一堂一小時的課：Claude Opus 5.5 約 US$0.3–0.5、Sonnet 5.5 約 US$0.15–0.25、Haiku 5.5 約 US$0.01–0.02（在設定中切換）。
+- 語音轉文字：Groq 免費額度、OpenAI 約 US$0.36／小時、whisper.cpp 免費。
+- 註：Whisper 對索馬利亞文的辨識準確度偏低，Claude 會依上下文修正，但效果會比主流語言差。
 
 ## 資料存放位置
 

@@ -12,7 +12,7 @@ const MODEL_SIZES = [
 
 export default function SettingsPage({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
   const [anthropicKey, setAnthropicKey] = useState('')
-  const [openaiKey, setOpenaiKey] = useState('')
+  const [cloudKey, setCloudKey] = useState('')
   const [modelSize, setModelSize] = useState('small')
   const [download, setDownload] = useState<DownloadProgress | null>(null)
   const [busy, setBusy] = useState('')
@@ -96,7 +96,8 @@ export default function SettingsPage({ settings, onChange }: { settings: Setting
           <span>Model</span>
           <select value={settings.claudeModel} onChange={(e) => update({ claudeModel: e.target.value })}>
             <option value="claude-opus-5-5">Claude Opus 5.5 (best notes)</option>
-            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (about half the cost)</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option>
           </select>
         </label>
       </section>
@@ -105,8 +106,12 @@ export default function SettingsPage({ settings, onChange }: { settings: Setting
         <h2>Transcription</h2>
         <div className="radio-row">
           <label className="check">
+            <input type="radio" checked={settings.transcriptionProvider === 'groq'} onChange={() => update({ transcriptionProvider: 'groq' })} />
+            Groq Whisper large-v3 (cloud) — free tier with usage limits, fast, word-level timing (recommended)
+          </label>
+          <label className="check">
             <input type="radio" checked={settings.transcriptionProvider === 'openai'} onChange={() => update({ transcriptionProvider: 'openai' })} />
-            OpenAI Whisper (cloud) — fast, word-level timing for tighter clips, about US$0.36 per hour of audio
+            OpenAI Whisper (cloud) — paid, about US$0.36 per hour of audio
           </label>
           <label className="check">
             <input type="radio" checked={settings.transcriptionProvider === 'whisper.cpp'} onChange={() => update({ transcriptionProvider: 'whisper.cpp' })} />
@@ -114,17 +119,25 @@ export default function SettingsPage({ settings, onChange }: { settings: Setting
           </label>
         </div>
 
-        {settings.transcriptionProvider === 'openai' ? (
+        {settings.transcriptionProvider !== 'whisper.cpp' ? (
           <label className="field">
-            <span>OpenAI API key {settings.hasOpenAIKey ? <em className="ok">✓ saved</em> : null}</span>
+            <span>
+              {settings.transcriptionProvider === 'groq' ? 'Groq API key (console.groq.com → API Keys)' : 'OpenAI API key'}{' '}
+              {(settings.transcriptionProvider === 'groq' ? settings.hasGroqKey : settings.hasOpenAIKey) ? <em className="ok">✓ saved</em> : null}
+            </span>
             <div className="row">
-              <input type="password" value={openaiKey} placeholder={settings.hasOpenAIKey ? '••••••••  (enter a new key to replace)' : 'sk-…'} onChange={(e) => setOpenaiKey(e.target.value)} />
+              <input
+                type="password"
+                value={cloudKey}
+                placeholder={(settings.transcriptionProvider === 'groq' ? settings.hasGroqKey : settings.hasOpenAIKey) ? '••••••••  (enter a new key to replace)' : settings.transcriptionProvider === 'groq' ? 'gsk_…' : 'sk-…'}
+                onChange={(e) => setCloudKey(e.target.value)}
+              />
               <button
                 className="primary"
-                disabled={!openaiKey}
+                disabled={!cloudKey}
                 onClick={() => {
-                  void update({ openaiApiKey: openaiKey }, 'API key saved.')
-                  setOpenaiKey('')
+                  void update(settings.transcriptionProvider === 'groq' ? { groqApiKey: cloudKey } : { openaiApiKey: cloudKey }, 'API key saved.')
+                  setCloudKey('')
                 }}
               >
                 Save
