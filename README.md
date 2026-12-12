@@ -12,7 +12,7 @@ Turn recordings of your language tutoring lessons into study notes, audio clips 
 |---|---|
 | **匯入錄音** | MP3、M4A、WAV、AAC、OGG、FLAC、WMA，或 MP4 等影片檔（只取音軌）。 |
 | **語音轉文字** | 三選一：Groq Whisper large-v3（雲端，免費額度，推薦）、OpenAI Whisper（雲端，付費）或 whisper.cpp（在你電腦上跑，免費，音檔不離開電腦）。 |
-| **AI 整理筆記** | Claude 讀逐字稿，挑出單字、片語、文法，附英文解釋、讀音（假名／拼音／羅馬拼音）和例句；會修正語音辨識的錯字。 |
+| **AI 整理筆記** | Gemini 或 Claude 讀逐字稿，挑出單字、片語、文法，附英文解釋、讀音（假名／拼音／羅馬拼音）和例句；會修正語音辨識的錯字。 |
 | **自動裁切音頻** | 每個單字、片語、上課中出現過的例句，都從原始錄音裁成獨立 MP3，可一鍵播放。 |
 | **逐字稿** | 點任一句就跳到錄音的那個位置播放。 |
 | **閃卡（FSRS）** | 每課的單字和片語自動變成閃卡，正面播放老師的發音，用 FSRS 演算法排程複習。快捷鍵：空白鍵翻面，1–4 評分。 |
@@ -34,7 +34,9 @@ Turn recordings of your language tutoring lessons into study notes, audio clips 
 打開 **Settings**：
 
 1. **勾選你在學的語言。**
-2. **Anthropic API key**（必填，用來整理筆記）：到 <https://console.anthropic.com> 建立。金鑰用 Windows 內建的加密存在你的電腦上。
+2. **整理筆記的 AI**，擇一（金鑰用 Windows 內建的加密存在你的電腦上）：
+   - **Google Gemini（預設）**：到 <https://aistudio.google.com> 按 Get API key。有 Google AI Pro 方案的話，每月附 US$10 的 Google Cloud 額度可用在 Gemini API（在 AI Studio 領取；Cloud 帳單需先預付 US$5）。
+   - **Anthropic Claude**：到 <https://console.anthropic.com> 建立金鑰並預付儲值。
 3. **語音轉文字**，擇一：
    - **Groq（推薦，免費）**：到 <https://console.groq.com> 註冊，在 API Keys 建立金鑰貼上。
    - **OpenAI Whisper**：填 OpenAI API key（<https://platform.openai.com/api-keys>），每小時錄音約 US$0.36。
@@ -44,7 +46,7 @@ Turn recordings of your language tutoring lessons into study notes, audio clips 
 
 ### 大概的費用
 
-- 整理筆記，一堂一小時的課：Claude Opus 5.5 約 US$0.3–0.5、Sonnet 5.5 約 US$0.15–0.25、Haiku 5.5 約 US$0.01–0.02（在設定中切換）。
+- 整理筆記，一堂一小時的課：Gemini Pro 約 US$0.1–0.2（Google AI Pro 的每月 US$10 額度足夠）；Claude Opus 5.5 約 US$0.3–0.5、Sonnet 5.5 約 US$0.15–0.25、Haiku 5.5 約 US$0.01–0.02（在設定中切換）。
 - 語音轉文字：Groq 免費額度、OpenAI 約 US$0.36／小時、whisper.cpp 免費。
 - 註：Whisper 對索馬利亞文的辨識準確度偏低，Claude 會依上下文修正，但效果會比主流語言差。
 
@@ -84,7 +86,7 @@ npm run dist:win     # 在 Windows 上打包 NSIS 安裝檔，輸出在 release/
 - **Electron + React + TypeScript**（electron-vite 建置，electron-builder 打包）
 - `src/main/pipeline.ts`：處理流程 轉檔 → 逐字稿 → 筆記 → 裁切 → 建立閃卡；任一步失敗可以從那一步重試
 - `src/main/transcribe/`：OpenAI Whisper（長錄音每 20 分鐘切一段上傳）與 whisper.cpp
-- `src/main/extract.ts`：Claude 結構化輸出（JSON schema），模型回傳每個單字出現在哪幾個逐字稿片段
+- `src/main/extract.ts`：Gemini / Claude 結構化輸出（JSON schema），模型回傳每個單字出現在哪幾個逐字稿片段
 - `src/main/clips.ts`：根據片段和逐字時間戳決定裁切範圍（中日文以字元比對，動詞變化用字幹比對）
 - `src/main/srs.ts`：FSRS 排程（ts-fsrs）
 - `src/shared/languages.ts`：各語言的設定檔；新增語言只要加一筆

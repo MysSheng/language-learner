@@ -6,7 +6,7 @@ import type { ProgressEvent } from '../src/shared/types'
 
 // The pipeline runs against real ffmpeg; only the cloud calls are replaced.
 vi.mock('../src/main/settings', () => ({
-  getSettings: () => ({ transcriptionProvider: 'openai', claudeModel: 'claude-opus-5-5', clipPadding: 0.2, autoCreateCards: true }),
+  getSettings: () => ({ transcriptionProvider: 'openai', notesProvider: 'claude', claudeModel: 'claude-opus-5-5', clipPadding: 0.2, autoCreateCards: true }),
   getAnthropicKey: () => 'test',
   getOpenAIKey: () => 'test'
 }))

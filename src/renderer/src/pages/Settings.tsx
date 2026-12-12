@@ -12,6 +12,7 @@ const MODEL_SIZES = [
 
 export default function SettingsPage({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
   const [anthropicKey, setAnthropicKey] = useState('')
+  const [geminiKey, setGeminiKey] = useState('')
   const [cloudKey, setCloudKey] = useState('')
   const [modelSize, setModelSize] = useState('small')
   const [download, setDownload] = useState<DownloadProgress | null>(null)
@@ -72,34 +73,73 @@ export default function SettingsPage({ settings, onChange }: { settings: Setting
       </section>
 
       <section className="card">
-        <h2>Claude (note taking)</h2>
-        <p className="muted">
-          Claude reads the transcript and writes the vocabulary, phrase and grammar notes. Create an API key at console.anthropic.com. The key is encrypted with Windows' built-in protection and stays on this computer.
-        </p>
-        <label className="field">
-          <span>Anthropic API key {settings.hasAnthropicKey ? <em className="ok">✓ saved</em> : null}</span>
-          <div className="row">
-            <input type="password" value={anthropicKey} placeholder={settings.hasAnthropicKey ? '••••••••  (enter a new key to replace)' : 'sk-ant-…'} onChange={(e) => setAnthropicKey(e.target.value)} />
-            <button
-              className="primary"
-              disabled={!anthropicKey}
-              onClick={() => {
-                void update({ anthropicApiKey: anthropicKey }, 'API key saved.')
-                setAnthropicKey('')
-              }}
-            >
-              Save
-            </button>
-          </div>
-        </label>
-        <label className="field">
-          <span>Model</span>
-          <select value={settings.claudeModel} onChange={(e) => update({ claudeModel: e.target.value })}>
-            <option value="claude-opus-5-5">Claude Opus 5.5 (best notes)</option>
-            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (about half the cost)</option>
-            <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option>
-          </select>
-        </label>
+        <h2>Note taking (AI)</h2>
+        <p className="muted">The AI reads the transcript and writes the vocabulary, phrase and grammar notes. API keys are encrypted with Windows' built-in protection and stay on this computer.</p>
+        <div className="radio-row">
+          <label className="check">
+            <input type="radio" checked={settings.notesProvider === 'gemini'} onChange={() => update({ notesProvider: 'gemini' })} />
+            Google Gemini — Google AI Pro includes US$10 of monthly Google Cloud credit you can use for this
+          </label>
+          <label className="check">
+            <input type="radio" checked={settings.notesProvider === 'claude'} onChange={() => update({ notesProvider: 'claude' })} />
+            Anthropic Claude
+          </label>
+        </div>
+        {settings.notesProvider === 'gemini' ? (
+          <>
+            <label className="field">
+              <span>Gemini API key (aistudio.google.com → Get API key) {settings.hasGeminiKey ? <em className="ok">✓ saved</em> : null}</span>
+              <div className="row">
+                <input type="password" value={geminiKey} placeholder={settings.hasGeminiKey ? '••••••••  (enter a new key to replace)' : 'AIza…'} onChange={(e) => setGeminiKey(e.target.value)} />
+                <button
+                  className="primary"
+                  disabled={!geminiKey}
+                  onClick={() => {
+                    void update({ geminiApiKey: geminiKey }, 'API key saved.')
+                    setGeminiKey('')
+                  }}
+                >
+                  Save
+                </button>
+              </div>
+            </label>
+            <label className="field">
+              <span>Model (you can type any Gemini model id)</span>
+              <input list="gemini-models" value={settings.geminiModel} onChange={(e) => update({ geminiModel: e.target.value }, 'Model saved.')} />
+              <datalist id="gemini-models">
+                <option value="gemini-3.1-pro-preview">Gemini Pro (best notes)</option>
+                <option value="gemini-3.8-flash">Gemini Flash (cheaper, has a free tier)</option>
+              </datalist>
+            </label>
+          </>
+        ) : (
+          <>
+            <label className="field">
+              <span>Anthropic API key (console.anthropic.com) {settings.hasAnthropicKey ? <em className="ok">✓ saved</em> : null}</span>
+              <div className="row">
+                <input type="password" value={anthropicKey} placeholder={settings.hasAnthropicKey ? '••••••••  (enter a new key to replace)' : 'sk-ant-…'} onChange={(e) => setAnthropicKey(e.target.value)} />
+                <button
+                  className="primary"
+                  disabled={!anthropicKey}
+                  onClick={() => {
+                    void update({ anthropicApiKey: anthropicKey }, 'API key saved.')
+                    setAnthropicKey('')
+                  }}
+                >
+                  Save
+                </button>
+              </div>
+            </label>
+            <label className="field">
+              <span>Model</span>
+              <select value={settings.claudeModel} onChange={(e) => update({ claudeModel: e.target.value })}>
+                <option value="claude-opus-5-5">Claude Opus 5.5 (best notes)</option>
+                <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (about half the cost)</option>
+                <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option>
+              </select>
+            </label>
+          </>
+        )}
       </section>
 
       <section className="card">

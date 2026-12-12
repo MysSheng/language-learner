@@ -3,9 +3,9 @@ import { basename, extname, join } from 'node:path'
 import { getLanguage } from '@shared/languages'
 import type { Example, Lesson, LessonStatus, PipelineStep, ProgressEvent, StudyItem } from '@shared/types'
 import { planSentenceClip, planTermClip } from './clips'
-import { extractNotes, toLessonItems } from './extract'
+import { extractNotes, extractNotesGemini, toLessonItems } from './extract'
 import { cutClip, probeDuration, toPlaybackMp3 } from './ffmpeg'
-import { getAnthropicKey, getGroqKey, getOpenAIKey, getSettings } from './settings'
+import { getAnthropicKey, getGeminiKey, getGroqKey, getOpenAIKey, getSettings } from './settings'
 import { addLessonCards } from './srs'
 import type { Library } from './storage'
 import { transcribeOpenAI } from './transcribe/openai'
@@ -106,13 +106,11 @@ export class Pipeline {
 
       if (steps.includes('extract') || (lesson.vocabulary.length === 0 && lesson.phrases.length === 0)) {
         this.update(lesson, 'extracting', 'Taking notes…')
-        const notes = await extractNotes({
-          apiKey: getAnthropicKey(),
-          model: settings.claudeModel,
-          lang: profile,
-          transcript: lesson.transcript!,
-          onProgress: (m) => this.update(lesson, 'extracting', m)
-        })
+        const onProgress = (m: string) => this.update(lesson, 'extracting', m)
+        const notes =
+          settings.notesProvider === 'gemini'
+            ? await extractNotesGemini({ apiKey: getGeminiKey(), model: settings.geminiModel, lang: profile, transcript: lesson.transcript!, onProgress })
+            : await extractNotes({ apiKey: getAnthropicKey(), model: settings.claudeModel, lang: profile, transcript: lesson.transcript!, onProgress })
         const items = toLessonItems(notes, new Set(lesson.transcript!.segments.map((s) => s.id)))
         this.update(lesson, 'extracting', 'Notes ready', {
           ...items,

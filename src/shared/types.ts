@@ -151,7 +151,9 @@ export interface Settings {
   whisperCppPath: string
   /** Path to a ggml model file for local transcription. */
   whisperModelPath: string
+  notesProvider: 'claude' | 'gemini'
   claudeModel: string
+  geminiModel: string
   /** Seconds of padding added around each clip. */
   clipPadding: number
   autoCreateCards: boolean
@@ -159,13 +161,15 @@ export interface Settings {
   hasAnthropicKey: boolean
   hasOpenAIKey: boolean
   hasGroqKey: boolean
+  hasGeminiKey: boolean
   dataDir: string
 }
 
-export interface SettingsUpdate extends Partial<Omit<Settings, 'hasAnthropicKey' | 'hasOpenAIKey' | 'hasGroqKey' | 'dataDir'>> {
+export interface SettingsUpdate extends Partial<Omit<Settings, 'hasAnthropicKey' | 'hasOpenAIKey' | 'hasGroqKey' | 'hasGeminiKey' | 'dataDir'>> {
   anthropicApiKey?: string
   openaiApiKey?: string
   groqApiKey?: string
+  geminiApiKey?: string
 }
 
 export interface ProgressEvent {

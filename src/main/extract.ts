@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 import type { LanguageProfile } from '@shared/languages'
 import type { Example, GrammarPoint, StudyItem, Transcript } from '@shared/types'
@@ -150,6 +151,45 @@ export function toLessonItems(notes: ExtractedNotes, validIds: Set<number>) {
   }
 }
 
+function userPrompt(t: Transcript): string {
+  return `Here is the lesson transcript:\n\n<transcript>\n${formatTranscript(t)}\n</transcript>\n\nWrite the study notes.`
+}
+
+/** Write notes with Google Gemini (AI Studio API key; Google AI Pro includes monthly credits). */
+export async function extractNotesGemini(opts: {
+  apiKey: string
+  model: string
+  lang: LanguageProfile
+  transcript: Transcript
+  onProgress: (msg: string) => void
+}): Promise<ExtractedNotes> {
+  if (!opts.apiKey) throw new Error('Gemini API key is missing. Add it in Settings.')
+  if (opts.transcript.segments.length === 0) throw new Error('The transcript is empty, so there is nothing to take notes from.')
+  const ai = new GoogleGenAI({ apiKey: opts.apiKey })
+  opts.onProgress('Gemini is reading the lesson and writing notes…')
+  const stream = await ai.models.generateContentStream({
+    model: opts.model,
+    contents: userPrompt(opts.transcript),
+    config: {
+      systemInstruction: buildSystemPrompt(opts.lang),
+      responseMimeType: 'application/json',
+      responseJsonSchema: NOTES_JSON_SCHEMA,
+      maxOutputTokens: 65536
+    }
+  })
+  let text = ''
+  let finish: string | undefined
+  for await (const chunk of stream) {
+    const before = Math.floor(text.length / 2000)
+    text += chunk.text ?? ''
+    finish = chunk.candidates?.[0]?.finishReason ?? finish
+    if (Math.floor(text.length / 2000) !== before) opts.onProgress(`Gemini is writing notes… (${Math.round(text.length / 1000)}k characters)`)
+  }
+  if (finish === 'MAX_TOKENS') throw new Error('The notes were too long and got cut off. Try splitting the recording.')
+  if (!text.trim()) throw new Error(`Gemini returned no notes (finish reason: ${finish ?? 'unknown'}).`)
+  return NotesSchema.parse(JSON.parse(text))
+}
+
 export async function extractNotes(opts: {
   apiKey: string
   model: string
@@ -171,7 +211,7 @@ export async function extractNotes(opts: {
     messages: [
       {
         role: 'user',
-        content: `Here is the lesson transcript:\n\n<transcript>\n${formatTranscript(opts.transcript)}\n</transcript>\n\nWrite the study notes.`
+        content: userPrompt(opts.transcript)
       }
     ]
   })
