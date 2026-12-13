@@ -108,7 +108,7 @@ export default function SettingsPage({ settings, onChange }: { settings: Setting
               <span>Model</span>
               <div className="row">
                 <select value={settings.geminiModel} onChange={(e) => update({ geminiModel: e.target.value }, 'Model saved.')}>
-                  <option value="auto">Automatic (newest Pro model your key can use)</option>
+                  <option value="auto">Automatic (newest model your key can use)</option>
                   {[...new Set([...geminiModels, ...(settings.geminiModel !== 'auto' ? [settings.geminiModel] : [])])].map((m) => (
                     <option key={m} value={m}>
                       {m}
