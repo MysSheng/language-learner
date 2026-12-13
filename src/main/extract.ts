@@ -172,18 +172,32 @@ export async function listGeminiModels(apiKey: string): Promise<string[]> {
 }
 
 /**
- * Choose the model to use: the preferred one if this key has it, otherwise the
- * newest Pro model, then the newest Flash (non-lite) model, then anything.
+ * Order the models to try: the preferred one first if this key has it, then the
+ * newest version, preferring Pro over Flash over Lite within a version and stable
+ * ids over previews. Google keeps some retired models in the list for older
+ * accounts, which is why newest-first matters and why callers fall through on 404.
  */
-export function pickGeminiModel(available: string[], preferred?: string): string | null {
-  if (preferred && preferred !== 'auto' && available.includes(preferred)) return preferred
-  if (available.length === 0) return null
+export function rankGeminiModels(available: string[], preferred?: string): string[] {
   const tier = (id: string) => (/-pro/.test(id) ? 3 : /flash/.test(id) && !/lite/.test(id) ? 2 : /lite/.test(id) ? 0 : 1)
   const version = (id: string) => Number(id.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? 0)
   const stable = (id: string) => (/(preview|exp|latest)/.test(id) ? 0 : 1)
-  return [...available].sort(
-    (a, b) => tier(b) - tier(a) || version(b) - version(a) || stable(b) - stable(a) || a.length - b.length
-  )[0]
+  const ranked = [...available].sort(
+    (a, b) => version(b) - version(a) || tier(b) - tier(a) || stable(b) - stable(a) || a.length - b.length
+  )
+  if (preferred && preferred !== 'auto' && available.includes(preferred)) {
+    return [preferred, ...ranked.filter((m) => m !== preferred)]
+  }
+  return ranked
+}
+
+export function pickGeminiModel(available: string[], preferred?: string): string | null {
+  return rankGeminiModels(available, preferred)[0] ?? null
+}
+
+/** Errors that mean "this model can't be used", so the next model should be tried. */
+function isModelUnavailable(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err)
+  return /\b404\b|NOT_FOUND|no longer available|not supported for generateContent|not found for API version/i.test(msg)
 }
 
 /** Write notes with Google Gemini (AI Studio API key; Google AI Pro includes monthly credits). */
@@ -198,30 +212,41 @@ export async function extractNotesGemini(opts: {
   if (opts.transcript.segments.length === 0) throw new Error('The transcript is empty, so there is nothing to take notes from.')
   const ai = new GoogleGenAI({ apiKey: opts.apiKey })
   opts.onProgress('Checking which Gemini models your key can use…')
-  const model = pickGeminiModel(await listGeminiModels(opts.apiKey), opts.model)
-  if (!model) throw new Error('This Gemini API key has no text models available. Check the key in Google AI Studio.')
-  opts.onProgress(`${model} is reading the lesson and writing notes…`)
-  const stream = await ai.models.generateContentStream({
-    model,
-    contents: userPrompt(opts.transcript),
-    config: {
-      systemInstruction: buildSystemPrompt(opts.lang),
-      responseMimeType: 'application/json',
-      responseJsonSchema: NOTES_JSON_SCHEMA,
-      maxOutputTokens: 65536
+  const candidates = rankGeminiModels(await listGeminiModels(opts.apiKey), opts.model).slice(0, 5)
+  if (candidates.length === 0) throw new Error('This Gemini API key has no text models available. Check the key in Google AI Studio.')
+
+  let lastError: unknown
+  for (const model of candidates) {
+    try {
+      opts.onProgress(`${model} is reading the lesson and writing notes…`)
+      const stream = await ai.models.generateContentStream({
+        model,
+        contents: userPrompt(opts.transcript),
+        config: {
+          systemInstruction: buildSystemPrompt(opts.lang),
+          responseMimeType: 'application/json',
+          responseJsonSchema: NOTES_JSON_SCHEMA,
+          maxOutputTokens: 65536
+        }
+      })
+      let text = ''
+      let finish: string | undefined
+      for await (const chunk of stream) {
+        const before = Math.floor(text.length / 2000)
+        text += chunk.text ?? ''
+        finish = chunk.candidates?.[0]?.finishReason ?? finish
+        if (Math.floor(text.length / 2000) !== before) opts.onProgress(`${model} is writing notes… (${Math.round(text.length / 1000)}k characters)`)
+      }
+      if (finish === 'MAX_TOKENS') throw new Error('The notes were too long and got cut off. Try splitting the recording.')
+      if (!text.trim()) throw new Error(`Gemini returned no notes (finish reason: ${finish ?? 'unknown'}).`)
+      return { ...NotesSchema.parse(JSON.parse(text)), modelUsed: model }
+    } catch (err) {
+      if (!isModelUnavailable(err)) throw err
+      lastError = err
+      opts.onProgress(`${model} is not available for this key, trying another model…`)
     }
-  })
-  let text = ''
-  let finish: string | undefined
-  for await (const chunk of stream) {
-    const before = Math.floor(text.length / 2000)
-    text += chunk.text ?? ''
-    finish = chunk.candidates?.[0]?.finishReason ?? finish
-    if (Math.floor(text.length / 2000) !== before) opts.onProgress(`Gemini is writing notes… (${Math.round(text.length / 1000)}k characters)`)
   }
-  if (finish === 'MAX_TOKENS') throw new Error('The notes were too long and got cut off. Try splitting the recording.')
-  if (!text.trim()) throw new Error(`Gemini returned no notes (finish reason: ${finish ?? 'unknown'}).`)
-  return { ...NotesSchema.parse(JSON.parse(text)), modelUsed: model }
+  throw lastError
 }
 
 export async function extractNotes(opts: {
