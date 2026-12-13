@@ -4,8 +4,9 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import type { DownloadProgress, PipelineStep, ReviewRating, SettingsUpdate } from '@shared/types'
 import { downloadWhisperBinary, downloadWhisperModel } from './downloads'
+import { listGeminiModels } from './extract'
 import { Pipeline } from './pipeline'
-import { dataDir, getSettings, updateSettings } from './settings'
+import { dataDir, getGeminiKey, getSettings, updateSettings } from './settings'
 import { addLessonCards, dueQueue, preview, review } from './srs'
 import { Library } from './storage'
 
@@ -134,6 +135,7 @@ function registerIpc(): void {
     return model
   })
   ipcMain.handle('tools:openDataFolder', () => shell.openPath(dataDir()))
+  ipcMain.handle('gemini:models', () => listGeminiModels(getGeminiKey()))
 }
 
 /** Lessons that were mid-way through processing when the app closed can be retried. */

@@ -5,7 +5,7 @@ import type { Example, Lesson, LessonStatus, PipelineStep, ProgressEvent, StudyI
 import { planSentenceClip, planTermClip } from './clips'
 import { extractNotes, extractNotesGemini, toLessonItems } from './extract'
 import { cutClip, probeDuration, toPlaybackMp3 } from './ffmpeg'
-import { getAnthropicKey, getGeminiKey, getGroqKey, getOpenAIKey, getSettings } from './settings'
+import { getAnthropicKey, getGeminiKey, getGroqKey, getOpenAIKey, getSettings, updateSettings } from './settings'
 import { addLessonCards } from './srs'
 import type { Library } from './storage'
 import { transcribeOpenAI } from './transcribe/openai'
@@ -109,7 +109,11 @@ export class Pipeline {
         const onProgress = (m: string) => this.update(lesson, 'extracting', m)
         const notes =
           settings.notesProvider === 'gemini'
-            ? await extractNotesGemini({ apiKey: getGeminiKey(), model: settings.geminiModel, lang: profile, transcript: lesson.transcript!, onProgress })
+            ? await extractNotesGemini({ apiKey: getGeminiKey(), model: settings.geminiModel, lang: profile, transcript: lesson.transcript!, onProgress }).then((n) => {
+                // Remember a working model when the saved one isn't available any more.
+                if (settings.geminiModel !== 'auto' && n.modelUsed !== settings.geminiModel) updateSettings({ geminiModel: n.modelUsed })
+                return n
+              })
             : await extractNotes({ apiKey: getAnthropicKey(), model: settings.claudeModel, lang: profile, transcript: lesson.transcript!, onProgress })
         const items = toLessonItems(notes, new Set(lesson.transcript!.segments.map((s) => s.id)))
         this.update(lesson, 'extracting', 'Notes ready', {

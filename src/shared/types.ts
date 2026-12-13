@@ -210,6 +210,7 @@ export interface Api {
   downloadWhisperBinary(): Promise<string>
   downloadWhisperModel(size: string): Promise<string>
   openDataFolder(): Promise<void>
+  listGeminiModels(): Promise<string[]>
 
   onProgress(cb: (e: ProgressEvent) => void): () => void
   onDownloadProgress(cb: (e: DownloadProgress) => void): () => void

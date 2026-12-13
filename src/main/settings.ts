@@ -19,7 +19,7 @@ const DEFAULTS: StoredSettings = {
   whisperModelPath: '',
   notesProvider: 'gemini',
   claudeModel: 'claude-opus-5-5',
-  geminiModel: 'gemini-3.1-pro-preview',
+  geminiModel: 'auto',
   clipPadding: 0.3,
   autoCreateCards: true,
   dailyNewCardLimit: 20

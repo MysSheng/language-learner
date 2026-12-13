@@ -27,6 +27,7 @@ const api: Api = {
   downloadWhisperBinary: () => ipcRenderer.invoke('tools:whisperBinary'),
   downloadWhisperModel: (size) => ipcRenderer.invoke('tools:whisperModel', size),
   openDataFolder: () => ipcRenderer.invoke('tools:openDataFolder'),
+  listGeminiModels: () => ipcRenderer.invoke('gemini:models'),
 
   onProgress: (cb) => {
     const h = (_e: IpcRendererEvent, p: ProgressEvent) => cb(p)
