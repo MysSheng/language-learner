@@ -13,6 +13,7 @@ const MODEL_SIZES = [
 export default function SettingsPage({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
   const [anthropicKey, setAnthropicKey] = useState('')
   const [geminiKey, setGeminiKey] = useState('')
+  const [geminiModels, setGeminiModels] = useState<string[]>([])
   const [cloudKey, setCloudKey] = useState('')
   const [modelSize, setModelSize] = useState('small')
   const [download, setDownload] = useState<DownloadProgress | null>(null)
@@ -104,12 +105,23 @@ export default function SettingsPage({ settings, onChange }: { settings: Setting
               </div>
             </label>
             <label className="field">
-              <span>Model (you can type any Gemini model id)</span>
-              <input list="gemini-models" value={settings.geminiModel} onChange={(e) => update({ geminiModel: e.target.value }, 'Model saved.')} />
-              <datalist id="gemini-models">
-                <option value="gemini-3.1-pro-preview">Gemini Pro (best notes)</option>
-                <option value="gemini-3.8-flash">Gemini Flash (cheaper, has a free tier)</option>
-              </datalist>
+              <span>Model</span>
+              <div className="row">
+                <select value={settings.geminiModel} onChange={(e) => update({ geminiModel: e.target.value }, 'Model saved.')}>
+                  <option value="auto">Automatic (newest Pro model your key can use)</option>
+                  {[...new Set([...geminiModels, ...(settings.geminiModel !== 'auto' ? [settings.geminiModel] : [])])].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  disabled={!settings.hasGeminiKey || Boolean(busy)}
+                  onClick={() => run('models', async () => setGeminiModels(await api.listGeminiModels()))}
+                >
+                  {busy === 'models' ? 'Loading…' : 'Load available models'}
+                </button>
+              </div>
             </label>
           </>
         ) : (

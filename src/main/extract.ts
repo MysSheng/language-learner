@@ -155,6 +155,37 @@ function userPrompt(t: Transcript): string {
   return `Here is the lesson transcript:\n\n<transcript>\n${formatTranscript(t)}\n</transcript>\n\nWrite the study notes.`
 }
 
+const NON_TEXT_MODEL = /(image|tts|live|embed|audio|robotics|aqa|imagen|veo|nano|vision|learnlm|gemma)/i
+
+/** Model ids (without "models/") this key can use for text generation. */
+export async function listGeminiModels(apiKey: string): Promise<string[]> {
+  if (!apiKey) throw new Error('Gemini API key is missing. Add it in Settings.')
+  const ai = new GoogleGenAI({ apiKey })
+  const out: string[] = []
+  for await (const m of await ai.models.list({ config: { pageSize: 1000 } })) {
+    const id = (m.name ?? '').replace(/^models\//, '')
+    if (!id.startsWith('gemini') || NON_TEXT_MODEL.test(id)) continue
+    if (m.supportedActions && !m.supportedActions.includes('generateContent')) continue
+    out.push(id)
+  }
+  return out
+}
+
+/**
+ * Choose the model to use: the preferred one if this key has it, otherwise the
+ * newest Pro model, then the newest Flash (non-lite) model, then anything.
+ */
+export function pickGeminiModel(available: string[], preferred?: string): string | null {
+  if (preferred && preferred !== 'auto' && available.includes(preferred)) return preferred
+  if (available.length === 0) return null
+  const tier = (id: string) => (/-pro/.test(id) ? 3 : /flash/.test(id) && !/lite/.test(id) ? 2 : /lite/.test(id) ? 0 : 1)
+  const version = (id: string) => Number(id.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? 0)
+  const stable = (id: string) => (/(preview|exp|latest)/.test(id) ? 0 : 1)
+  return [...available].sort(
+    (a, b) => tier(b) - tier(a) || version(b) - version(a) || stable(b) - stable(a) || a.length - b.length
+  )[0]
+}
+
 /** Write notes with Google Gemini (AI Studio API key; Google AI Pro includes monthly credits). */
 export async function extractNotesGemini(opts: {
   apiKey: string
@@ -162,13 +193,16 @@ export async function extractNotesGemini(opts: {
   lang: LanguageProfile
   transcript: Transcript
   onProgress: (msg: string) => void
-}): Promise<ExtractedNotes> {
+}): Promise<ExtractedNotes & { modelUsed: string }> {
   if (!opts.apiKey) throw new Error('Gemini API key is missing. Add it in Settings.')
   if (opts.transcript.segments.length === 0) throw new Error('The transcript is empty, so there is nothing to take notes from.')
   const ai = new GoogleGenAI({ apiKey: opts.apiKey })
-  opts.onProgress('Gemini is reading the lesson and writing notes…')
+  opts.onProgress('Checking which Gemini models your key can use…')
+  const model = pickGeminiModel(await listGeminiModels(opts.apiKey), opts.model)
+  if (!model) throw new Error('This Gemini API key has no text models available. Check the key in Google AI Studio.')
+  opts.onProgress(`${model} is reading the lesson and writing notes…`)
   const stream = await ai.models.generateContentStream({
-    model: opts.model,
+    model,
     contents: userPrompt(opts.transcript),
     config: {
       systemInstruction: buildSystemPrompt(opts.lang),
@@ -187,7 +221,7 @@ export async function extractNotesGemini(opts: {
   }
   if (finish === 'MAX_TOKENS') throw new Error('The notes were too long and got cut off. Try splitting the recording.')
   if (!text.trim()) throw new Error(`Gemini returned no notes (finish reason: ${finish ?? 'unknown'}).`)
-  return NotesSchema.parse(JSON.parse(text))
+  return { ...NotesSchema.parse(JSON.parse(text)), modelUsed: model }
 }
 
 export async function extractNotes(opts: {
